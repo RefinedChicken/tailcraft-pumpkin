@@ -24,6 +24,9 @@ pub struct HostConfig {
     pub key_file: PathBuf,
     /// Rewritten with the address on every `ready`. Informational only.
     pub address_file: PathBuf,
+    /// The helper's own diagnostic output (stderr). Started fresh by each
+    /// `Host`, so it holds the current server run only.
+    pub log_file: PathBuf,
 }
 
 /// What the host reports to its owner, for logging.
@@ -67,6 +70,8 @@ pub struct Host {
 struct Inner {
     config: HostConfig,
     timings: Timings,
+    /// Opened (truncated) once per Host; every helper it launches appends to it.
+    log: Option<std::fs::File>,
     notify: Notify,
     state: Mutex<State>,
 }
@@ -109,9 +114,12 @@ impl Host {
     }
 
     pub fn start_with_timings(config: HostConfig, timings: Timings, notify: Notify) -> Host {
+        // Best effort: without a log file the helper output is dropped, never sent to the console.
+        let log = std::fs::File::create(&config.log_file).ok();
         let inner = Arc::new(Inner {
             config,
             timings,
+            log,
             notify,
             state: Mutex::new(State {
                 generation: 0,
@@ -220,7 +228,7 @@ impl Inner {
             .arg(&config.key_file)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stderr(inner.log.as_ref().and_then(|f| f.try_clone().ok()).map_or_else(Stdio::null, Stdio::from))
             .spawn();
         let mut child = match spawned {
             Ok(child) => child,

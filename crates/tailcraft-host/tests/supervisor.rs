@@ -47,6 +47,7 @@ impl Fixture {
             target: "127.0.0.1:25570".parse().unwrap(),
             key_file: self.dir.join("server.key"),
             address_file: self.dir.join("address.txt"),
+            log_file: self.dir.join("helper.log"),
         }
     }
 
@@ -231,4 +232,17 @@ fn default_timings_match_the_spec() {
     assert_eq!(t.startup_timeout, Duration::from_secs(45));
     assert_eq!(t.min_retry, Duration::from_secs(5));
     assert_eq!(t.max_retry, Duration::from_secs(300));
+}
+
+#[test]
+fn helper_stderr_goes_to_log_file_not_the_console() {
+    let f = Fixture::new("stderr");
+    fs::write(f.dir.join("helper.log"), "from an earlier run\n").unwrap();
+    let helper = f.helper(&format!("echo \"diagnostic $n\" >&2\n{READY}\ncat > /dev/null"));
+    let (host, rx) = f.start(helper, FAST);
+
+    assert_eq!(next(&rx), Notice::Ready("tcFAKE".into()));
+    host.stop();
+    let log = fs::read_to_string(f.dir.join("helper.log")).unwrap();
+    assert_eq!(log, "diagnostic 1\n", "log should hold only this run's helper output");
 }

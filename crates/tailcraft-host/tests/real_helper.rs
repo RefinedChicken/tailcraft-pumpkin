@@ -21,6 +21,7 @@ fn start(dir: &std::path::Path) -> (Host, Receiver<Notice>) {
             target: "127.0.0.1:25570".parse().unwrap(),
             key_file: dir.join("server.key"),
             address_file: dir.join("address.txt"),
+            log_file: dir.join("helper.log"),
         },
         Box::new(move |n| {
             let _ = tx.lock().unwrap().send(n);

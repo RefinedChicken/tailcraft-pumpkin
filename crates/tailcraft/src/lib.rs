@@ -39,6 +39,7 @@ async fn on_load(&self, context: Arc<Context>) -> Result<(), String> {
             target,
             key_file: dir.join("server.key"),
             address_file: dir.join("address.txt"),
+            log_file: dir.join("helper.log"),
         },
         Box::new(move |notice| log_notice(&log, notice)),
     ));
