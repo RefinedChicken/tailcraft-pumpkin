@@ -2,14 +2,17 @@
 # Runs a throwaway Pumpkin server from dist/ in testserver/, on port 25570, with
 # the Tailcraft plugin. Separate from the Crafty server; safe to delete.
 #
-#   scripts/testserver.sh start      # starts in the background, log in testserver/server.log
+#   scripts/testserver.sh start [pumpkin.toml]
+#       Starts in the background; log in testserver/server.log. The first start
+#       needs an existing pumpkin.toml to copy (for example your real server's);
+#       the copy is changed to port 25570 with Bedrock, telemetry and the update
+#       checker off.
 #   scripts/testserver.sh cmd <...>  # sends a console command, e.g. "tailcraft address"
 #   scripts/testserver.sh stop       # sends "stop" and waits
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 dir="$repo/testserver"
-template=<crafty>/servers/<server-id>/pumpkin.toml
 
 case "${1:-}" in
 start)
@@ -18,6 +21,7 @@ start)
   cp "$repo/dist/libtailcraft.so" "$dir/plugins/libtailcraft.so"
   echo "eula=true" > "$dir/eula.txt"
   if [ ! -f "$dir/pumpkin.toml" ]; then
+    template=${2:?first start needs a pumpkin.toml to copy: $0 start <path>}
     # Same settings as the real server, but its own port and nothing else listening.
     sed -e 's/^address = "0.0.0.0:25565"/address = "0.0.0.0:25570"/' \
       -e '/^\[networking.bedrock\]/,/^\[/ s/^enabled = true/enabled = false/' \

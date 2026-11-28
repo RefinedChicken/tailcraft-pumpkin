@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- All work on `root@192.0.2.10:~/tailcraft-pumpkin`; Linux x86_64 only.
+- All work happens on the Crafty host, in `~/tailcraft-pumpkin`; Linux x86_64 only.
 - Pumpkin pinned at `eda69440e6369c5f8a05c3f69fc809c40dab93a6`. Never commit changes inside `pumpkin/`; workspace edits are made by script and reverted.
 - Every cargo invocation goes through `scripts/cargo.sh` (same `RUSTFLAGS="-C target-cpu=x86-64-v3"`, same `CARGO_TARGET_DIR=<repo>/target`, `nice -n 19`, `oom_score_adj=1000`). Server and plugin are produced by ONE `cargo build --release -p pumpkin -p tailcraft`.
 - `helper/` is the Tailcraft v0.6.1 helper, unchanged. Virtual port 25565.

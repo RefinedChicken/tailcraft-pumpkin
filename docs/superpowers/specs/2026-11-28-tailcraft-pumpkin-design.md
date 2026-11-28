@@ -1,8 +1,8 @@
 # Tailcraft for Pumpkin: design
 
 Date: 2026-11-28
-Repo: `RefinedChicken/tailcraft-pumpkin` (private), worked on at
-`root@192.0.2.10:~/tailcraft-pumpkin` (the Crafty Controller LXC)
+Repo: `RefinedChicken/tailcraft-pumpkin`, built and tested on the owner's
+Crafty Controller host (an LXC)
 
 ## Intent
 
@@ -75,8 +75,7 @@ easiest working option.
     signatures at `eda6944` during planning.)
 - **The LXC**: Ubuntu 24.04, x86_64, 2 cores, 4 GB RAM + 2 GB swap. Crafty 4
   runs natively as user `crafty` (systemd `crafty.service`). The Pumpkin
-  server is at
-  `<crafty>/servers/<server-id>/`,
+  server lives in its Crafty server folder,
   running the official release binary `pumpkin-X64-v3-Linux`
   (release `0.2.2+26.3-26.60`, commit `eda6944`, built with rustc 1.99.1,
   `-C target-cpu=x86-64-v3`). Java listens on `0.0.0.0:25565`
@@ -128,9 +127,7 @@ The owner picked "the easiest option"; approach 1 was proposed and approved.
   `v0.7.1-0.20261105151022-e00cdde6ff78`; the copy keeps that pin so server
   and client speak the same Tailcat version.
 - Access (already set up): Claude reaches the LXC as `root` over SSH with a
-  public key. A repo-scoped read-write deploy key
-  (`~/.ssh/<deploy-key>`, SSH host alias
-  `<ssh-alias>`) pushes to the private repo. The helper source
+  public key. A repo-scoped deploy key on that host pushes to the repo. The helper source
   was copied in from the public `RefinedChicken/tailcraft`, so no other
   GitHub access is needed. Toolchains are installed (rustc 1.99.1,
   go 1.27.4, cmake, pkg-config).

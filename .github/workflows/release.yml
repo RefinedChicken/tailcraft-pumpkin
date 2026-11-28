@@ -1,0 +1,73 @@
+name: Build and release
+
+# Pushing a v* tag builds the Pumpkin server and the Tailcraft plugin together
+# (they must come from the same build) and attaches both to a GitHub release.
+# Running the workflow by hand builds them and keeps them as a workflow artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Ubuntu 24.04 matches the servers this is deployed to (glibc).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: helper/go.mod
+          cache-dependency-path: helper/go.sum
+
+      - name: Install Rust
+        run: |
+          toolchain=$(sed -n 's/^export RUSTUP_TOOLCHAIN=//p' scripts/cargo.sh)
+          rustup toolchain install "$toolchain" --profile minimal
+          echo "Rust $toolchain"
+
+      # The release build is ~30 minutes cold; most of it is Pumpkin itself, which
+      # only changes when the submodule moves.
+      - uses: actions/cache@v4
+        with:
+          path: target/release
+          key: release-${{ runner.os }}-${{ hashFiles('scripts/cargo.sh', '.gitmodules') }}-${{ hashFiles('pumpkin/Cargo.lock', 'crates/**') }}
+          restore-keys: |
+            release-${{ runner.os }}-${{ hashFiles('scripts/cargo.sh', '.gitmodules') }}-
+
+      - name: Test
+        run: CARGO_TARGET_DIR=$PWD/target/test scripts/cargo.sh test -p tailcraft-host
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum pumpkin libtailcraft.so > SHA256SUMS && cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tailcraft-pumpkin
+          path: dist/
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pumpkin_version=$(sed -n 's/^version = "\(.*\)"/\1/p' pumpkin/Cargo.toml | head -1)
+          pumpkin_commit=$(git -C pumpkin rev-parse --short=7 HEAD)
+          cat > notes.md <<EOF
+          Built from Pumpkin \`$pumpkin_version\` (commit \`$pumpkin_commit\`).
+
+          Deploy **both** files from this release; the plugin only works inside this \`pumpkin\` binary.
+          See the README for install steps.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/pumpkin dist/libtailcraft.so dist/SHA256SUMS \
+            --title "$GITHUB_REF_NAME (Pumpkin $pumpkin_version)" --notes-file notes.md
