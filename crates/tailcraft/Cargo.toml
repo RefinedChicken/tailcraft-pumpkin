@@ -1,0 +1,20 @@
+[package]
+name = "tailcraft"
+version = "0.1.0"
+edition = "2024"
+publish = false
+workspace = "../../pumpkin"
+authors = ["RefinedChicken"]
+description = "Gives this server a permanent Tailcraft address that players with the Tailcraft mod can join."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The plugin macros expect Pumpkin's core crate under the name `pumpkin`.
+pumpkin = { package = "pumpkin-core", path = "../../pumpkin/crates/pumpkin-core" }
+pumpkin-util = { path = "../../pumpkin/crates/pumpkin-util" }
+pumpkin-api-macros = { path = "../../pumpkin/crates/pumpkin-api-macros" }
+# Only for the runtime `#[plugin_impl]` declares; the plugin itself uses std threads.
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+tailcraft-host = { path = "../tailcraft-host" }

@@ -25,6 +25,9 @@ mv "$pumpkin/Cargo.toml.tmp" "$pumpkin/Cargo.toml"
 
 # shellcheck source=/dev/null
 . "$HOME/.cargo/env"
+# Pinned explicitly: Pumpkin's rust-toolchain.toml says "stable", which would
+# drift, and only applies when cargo runs from inside pumpkin/.
+export RUSTUP_TOOLCHAIN=1.99.1
 export RUSTFLAGS="-C target-cpu=x86-64-v3"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target}"
 
