@@ -27,7 +27,9 @@ running Tailcraft.
 
 ## Running a server
 
-Each release has two files, built together for Linux x86-64:
+Each release has two files, built together for Linux on x86-64 CPUs with AVX2
+(`x86-64-v3`, the same CPUs Pumpkin's own `X64-v3` builds need; most CPUs
+since about 2015):
 
 | File | What it is |
 | --- | --- |
@@ -138,7 +140,8 @@ needed (the plugin API may also have changed):
 
 ## Building
 
-Requirements: Linux x86-64, Rust via [rustup](https://rustup.rs), Go 1.27+,
+Requirements: Linux x86-64 (the build targets `x86-64-v3`; to build for older
+CPUs, change `RUSTFLAGS` in `scripts/cargo.sh`), Rust via [rustup](https://rustup.rs), Go 1.27+,
 `build-essential`, `cmake` and `pkg-config`. The final link of a release build
 needs about 8 GB of RAM.
 
