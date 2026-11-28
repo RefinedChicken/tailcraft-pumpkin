@@ -11,9 +11,23 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 pumpkin="$repo/pumpkin"
 
+# pumpkin-core's build script watches ../../.git/HEAD. In a submodule,
+# pumpkin/.git is a file ("gitdir: ..."), so that path never exists and Cargo
+# treats pumpkin-core, and everything built on it, as dirty on every build.
+# Moving the submodule's git directory into pumpkin/.git (git's older submodule
+# layout, still supported) makes the path real and incremental builds work.
+if [ -f "$pumpkin/.git" ]; then
+  gitdir=$(git -C "$pumpkin" rev-parse --absolute-git-dir)
+  rm "$pumpkin/.git"
+  mv "$gitdir" "$pumpkin/.git"
+  git config --file "$pumpkin/.git/config" --unset core.worktree || true
+fi
+
 # Start from the pinned Cargo.toml every time, then add our crates.
 git -C "$pumpkin" checkout -- Cargo.toml
-trap 'git -C "$pumpkin" checkout -- Cargo.toml' EXIT
+restore() { git -C "$pumpkin" checkout -- Cargo.toml; }
+trap restore EXIT
+trap 'restore; exit 130' INT TERM HUP
 
 members='    "../crates/tailcraft-host",'
 if [ -f "$repo/crates/tailcraft/Cargo.toml" ]; then
