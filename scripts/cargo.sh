@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs cargo inside Pumpkin's workspace with our crates added as members, so the
+# Pumpkin server and the Tailcraft plugin share one lock file, one feature
+# resolution and one set of compiler flags. A native Pumpkin plugin only works
+# when it matches the server binary exactly; building both in one invocation is
+# how we guarantee that.
+#
+# Usage: scripts/cargo.sh <cargo arguments...>
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+pumpkin="$repo/pumpkin"
+
+# Start from the pinned Cargo.toml every time, then add our crates.
+git -C "$pumpkin" checkout -- Cargo.toml
+trap 'git -C "$pumpkin" checkout -- Cargo.toml' EXIT
+
+members='    "../crates/tailcraft-host",'
+if [ -f "$repo/crates/tailcraft/Cargo.toml" ]; then
+  members="$members"$'\n''    "../crates/tailcraft",'
+fi
+awk -v add="$members" '{ print } /^members = \[/ && !done { print add; done = 1 }' \
+  "$pumpkin/Cargo.toml" > "$pumpkin/Cargo.toml.tmp"
+mv "$pumpkin/Cargo.toml.tmp" "$pumpkin/Cargo.toml"
+
+# shellcheck source=/dev/null
+. "$HOME/.cargo/env"
+export RUSTFLAGS="-C target-cpu=x86-64-v3"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$repo/target}"
+
+# This machine also runs the live Minecraft server. If memory runs out, the
+# kernel should kill the build, not the server.
+echo 1000 > /proc/self/oom_score_adj 2>/dev/null || true
+
+sub=$1
+shift
+nice -n 19 cargo "$sub" --manifest-path "$pumpkin/Cargo.toml" "$@"
