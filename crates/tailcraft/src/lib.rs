@@ -44,7 +44,7 @@ async fn on_load(&self, context: Arc<Context>) -> Result<(), String> {
         Box::new(move |notice| log_notice(&log, notice)),
     ));
     *self.host.lock().unwrap() = Some(Arc::clone(&host));
-    commands::register(&context, host)
+    commands::register(&context, host, target)
 }
 
 #[plugin_method]
